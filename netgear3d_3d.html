@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGear3D | อุปกรณ์เครือข่ายคอมพิวเตอร์ & โมเดมจำลอง 3D</title>
+    
+    <!-- Google Fonts: Prompt และ JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js & OrbitControls via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- ตั้งค่า Tailwind เพิ่มเติม -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            950: '#060b19',
+                            900: '#0f172a',
+                            800: '#16223d',
+                            cyan: '#06b6d4',
+                            blue: '#3b82f6',
+                            emerald: '#10b981',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #060b19;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* พื้นหลังตาราง Cyber Grid */
+        .cyber-grid {
+            background-size: 42px 42px;
+            background-image: 
+                linear-gradient(to right, rgba(6, 182, 212, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+        }
+
+        /* Glassmorphism Cards & Header */
+        .glass-header {
+            background: rgba(6, 11, 25, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* 3D Canvas Styling */
+        #modem-3d-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+        #modem-3d-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060b19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0891b2;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22d3ee;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- 1. แถบเมนูนำทาง (Navbar) -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass-header border-b border-cyan-500/20 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20">
+                <!-- โลโก้ NetGear3D -->
+                <a href="#hero" class="flex items-center space-x-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center text-slate-950 shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-baseline sm:space-x-2">
+                        <span class="font-bold text-lg sm:text-xl tracking-wide bg-gradient-to-r from-cyan-300 via-sky-300 to-blue-400 bg-clip-text text-transparent">
+                            NetGear3D
+                        </span>
+                        <span class="hidden lg:inline text-slate-600">|</span>
+                        <span class="text-xs sm:text-sm text-slate-300 font-normal">อุปกรณ์เครือข่ายคอมพิวเตอร์ & โมเดมจำลอง 3D</span>
+                    </div>
+                </a>
+
+                <!-- เมนูสำหรับหน้าจอ Desktop -->
+                <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                    <a href="#hero" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 transition">หน้าแรก</a>
+                    <a href="#modem-3d" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 transition flex items-center space-x-1.5">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span>โมเดมจำลอง 3D</span>
+                    </a>
+                    <a href="#explorer" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 transition">อุปกรณ์เครือข่าย</a>
+                    <a href="#comparison" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 transition">ตารางเปรียบเทียบ</a>
+                    <a href="#quiz" class="ml-1 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/20 transition">แบบทดสอบ</a>
+                </nav>
+
+                <!-- ปุ่ม Hamburger สำหรับมือถือ -->
+                <div class="flex md:hidden">
+                    <button type="button" id="mobile-menu-btn" class="p-2.5 rounded-xl text-slate-300 hover:text-cyan-300 hover:bg-slate-800/80 focus:outline-none" aria-label="เปิดเมนูนำทาง">
+                        <svg id="icon-hamburger" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <svg id="icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- เมนู Dropdown สำหรับมือถือ -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-950/95 border-b border-cyan-500/20 px-4 pt-2 pb-5 space-y-1.5">
+            <a href="#hero" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium text-slate-200 hover:text-cyan-300 hover:bg-slate-900">หน้าแรก</a>
+            <a href="#modem-3d" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/25">โมเดมจำลอง 3D (Interactive 3D)</a>
+            <a href="#explorer" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium text-slate-200 hover:text-cyan-300 hover:bg-slate-900">อุปกรณ์เครือข่ายหลัก 7 ชนิด</a>
+            <a href="#comparison" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium text-slate-200 hover:text-cyan-300 hover:bg-slate-900">ตารางเปรียบเทียบอุปกรณ์</a>
+            <a href="#quiz" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium text-slate-200 hover:text-cyan-300 hover:bg-slate-900">แบบทดสอบความเข้าใจ 5 ข้อ</a>
+        </div>
+    </header>
+
+    <!-- 2. ส่วน Hero Section -->
+    <section id="hero" class="relative pt-28 pb-16 lg:pt-36 lg:pb-24 overflow-hidden cyber-grid">
+        <!-- แสงตกแต่งพื้นหลัง -->
+        <div class="absolute top-16 -left-24 w-96 h-96 bg-cyan-500/15 rounded-full blur-[140px] pointer-events-none"></div>
+        <div class="absolute bottom-0 -right-24 w-[480px] h-[480px] bg-blue-600/15 rounded-full blur-[150px] pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center max-w-4xl mx-auto space-y-6">
+                <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-cyan-500/30 text-cyan-300 text-xs sm:text-sm font-medium shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>ห้องปฏิบัติการเรียนรู้เครือข่ายคอมพิวเตอร์แบบ 3 มิติ (Interactive 3D Network Lab)</span>
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight text-white tracking-tight">
+                    เข้าใจโครงสร้างพื้นฐานเครือข่าย <br class="hidden sm:inline">
+                    <span class="bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-500 bg-clip-text text-transparent">
+                        พร้อมโมเดมจำลอง 3D แบบอินเทอร์แอกทีฟ
+                    </span>
+                </h1>
+
+                <p class="text-slate-400 text-base sm:text-lg leading-relaxed font-light max-w-2xl mx-auto">
+                    สำรวจกลไกการทำงานของอุปกรณ์เครือข่ายคอมพิวเตอร์ทั้ง 7 ชนิด หมุนดูตัวเครื่อง <strong class="text-cyan-300 font-medium">Fiber Wi-Fi 6 Modem / ONT 3D</strong> รอบทิศทาง 360 องศา ทดลองเสียบสาย Fiber/LAN และสังเกตสถานะไฟ LED ด้วยตัวคุณเอง
+                </p>
+
+                <!-- ปุ่ม Call-to-Action 2 ปุ่ม -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3">
+                    <a href="#modem-3d" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold shadow-lg shadow-cyan-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center space-x-2.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path>
+                        </svg>
+                        <span>ทดลองเล่นโมเดม 3D</span>
+                    </a>
+                    <a href="#explorer" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-cyan-300 font-medium border border-cyan-500/30 transition-all flex items-center justify-center space-x-2">
+                        <span>สำรวจอุปกรณ์เครือข่าย</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- สถิติและข้อมูลย่อ -->
+                <div class="grid grid-cols-3 gap-4 sm:gap-8 pt-8 mt-8 border-t border-slate-800/80 max-w-2xl mx-auto">
+                    <div class="glass-card p-4 rounded-2xl border border-slate-800/80">
+                        <div class="text-xl sm:text-2xl font-bold text-cyan-400">7 อุปกรณ์หลัก</div>
+                        <div class="text-xs text-slate-400 mt-0.5">เจาะลึกหน้าที่และตัวอย่าง</div>
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl border border-cyan-500/25">
+                        <div class="text-xl sm:text-2xl font-bold text-blue-400">3D WebGL</div>
+                        <div class="text-xs text-slate-400 mt-0.5">หมุนดู 360° & โต้ตอบสด</div>
+                    </div>
+                    <div class="glass-card p-4 rounded-2xl border border-slate-800/80">
+                        <div class="text-xl sm:text-2xl font-bold text-emerald-400">OSI 7 Layers</div>
+                        <div class="text-xs text-slate-400 mt-0.5">เข้าใจมาตรฐานการสื่อสาร</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. โมเดมจำลอง 3 มิติแบบอินเทอร์แอกทีฟ (Interactive 3D Modem Simulator using Three.js) -->
+    <section id="modem-3d" class="py-16 lg:py-24 bg-gradient-to-b from-cyber-950 via-cyber-900/90 to-cyber-950 border-t border-cyan-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10 space-y-3">
+                <span class="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold text-xs tracking-widest uppercase">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    <span>Three.js 3D Interactive Hardware Lab</span>
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">โมเดมจำลอง 3 มิติ (Interactive 3D Fiber ONT Router)</h2>
+                <p class="text-slate-400 text-sm sm:text-base">
+                    คลิกค้างแล้วลากบนตัวเครื่อง 3D เพื่อหมุนดูรอบทิศทาง 360° ซูมเข้า-ออกดูไฟ LED ด้านหน้า 8 ดวง หรือหมุนไปด้านหลังเพื่อดูพอร์ต Fiber Optic, LAN RJ45 และสายเชื่อมต่อ
+                </p>
+            </div>
+
+            <!-- กล่องพื้นที่ 3D Viewport + แผงควบคุม -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- ฝั่งซ้าย (7 คอลัมน์): หน้าต่าง 3D Canvas และปุ่มมุมกล้อง -->
+                <div class="lg:col-span-7 flex flex-col bg-slate-950 border border-cyan-500/30 rounded-3xl overflow-hidden shadow-2xl">
+                    <!-- แถบหัวหน้าต่าง 3D -->
+                    <div class="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <span class="ml-1.5 text-xs font-mono text-cyan-300 font-semibold">NetGear3D_ONT_WiFi6.glb</span>
+                        </div>
+                        <div class="flex items-center space-x-2 text-xs">
+                            <span class="text-slate-400 hidden sm:inline">🖱️ ลากเพื่อหมุน | 🔍 สกรอลล์เพื่อซูม</span>
+                            <span id="3d-status-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">● ONLINE</span>
+                        </div>
+                    </div>
+
+                    <!-- พื้นที่แสดงผล Three.js 3D Canvas -->
+                    <div class="relative w-full h-[360px] sm:h-[440px] lg:h-[480px] bg-gradient-to-b from-[#070e21] to-[#0b1630]" id="canvas-wrapper">
+                        <canvas id="modem-3d-canvas"></canvas>
+                        
+                        <!-- หน้าจอโหลด / Fallback กรณี WebGL ช้าหรือมีปัญหา -->
+                        <div id="webgl-fallback" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl">⚠️</div>
+                            <h4 class="font-bold text-white">ไม่สามารถเริ่มต้นระบบแสดงผล 3D WebGL ได้</h4>
+                            <p class="text-xs text-slate-400 max-w-md">เบราว์เซอร์หรืออุปกรณ์ของคุณอาจปิดใช้งาน Hardware Acceleration กรุณาลองรีเฟรชหน้าเว็บหรือเปิดใช้งาน WebGL</p>
+                        </div>
+
+                        <!-- ป้ายกำกับมุมมองลอยมุมซ้ายล่าง -->
+                        <div class="absolute bottom-3 left-3 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 font-mono">
+                            <span id="camera-view-label">มุมมอง: เฉียง 3D (Isometric)</span>
+                        </div>
+                    </div>
+
+                    <!-- แถบปุ่มลัดเปลี่ยนมุมกล้อง (Camera Presets) -->
+                    <div class="p-3.5 bg-slate-900/95 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" onclick="setCameraPreset('front')" id="cam-btn-front" class="cam-preset-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-cyan-500/20 text-slate-200 hover:text-cyan-300 border border-slate-700 transition">
+                            🔦 ด้านหน้า (Front LEDs)
+                        </button>
+                        <button type="button" onclick="setCameraPreset('back')" id="cam-btn-back" class="cam-preset-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-cyan-500/20 text-slate-200 hover:text-cyan-300 border border-slate-700 transition">
+                            🔌 ด้านหลัง (Back Ports)
+                        </button>
+                        <button type="button" onclick="setCameraPreset('iso')" id="cam-btn-iso" class="cam-preset-btn px-3 py-2.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">
+                            📐 เฉียง 3D (Isometric)
+                        </button>
+                        <button type="button" onclick="toggleAutoRotate()" id="cam-btn-rotate" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-blue-500/20 text-slate-200 hover:text-blue-300 border border-slate-700 transition">
+                            🔄 หมุนอัตโนมัติ: OFF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ฝั่งขวา (5 คอลัมน์): แผงควบคุมการทำงาน (Interactive Control Panel) -->
+                <div class="lg:col-span-5 flex flex-col justify-between glass-card border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-white">แผงควบคุมโมเดมจำลอง (Hardware Controls)</h3>
+                                <p class="text-xs text-slate-400">กดปุ่มด้านล่างเพื่อโต้ตอบกับโมเดล 3D แบบเรียลไทม์</p>
+                            </div>
+                        </div>
+
+                        <!-- 1. ปุ่มควบคุมพลังงานและการรีบูต -->
+                        <div class="grid grid-cols-2 gap-2.5 mb-4">
+                            <button type="button" onclick="toggleModemPower()" id="ctrl-power" class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition text-left flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs font-bold">⏻ เปิดเครื่อง (ON)</div>
+                                    <div class="text-[10px] opacity-80">คลิกเพื่อปิดสวิตช์</div>
+                                </div>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                            </button>
+
+                            <button type="button" onclick="rebootModem()" id="ctrl-reboot" class="p-3 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition text-left flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs font-bold">🔄 รีบูตเครื่อง (Reboot)</div>
+                                    <div class="text-[10px] text-slate-400">จำลองไฟบูตทีละดวง</div>
+                                </div>
+                                <span class="text-sm">⚡</span>
+                            </button>
+                        </div>
+
+                        <!-- 2. ปุ่มเสียบ/ถอดสายสัญญาณ 3D (ด้านหลังเครื่อง) -->
+                        <div class="space-y-2 mb-4">
+                            <div class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                                <span>การเชื่อมต่อสายสัญญาณ 3D (ด้านหลังเครื่อง):</span>
+                                <button type="button" onclick="setCameraPreset('back')" class="text-[11px] text-cyan-400 hover:underline">ส่องดูพอร์ตด้านหลัง &rarr;</button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="toggleCable('fiber')" id="ctrl-fiber" class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-center transition">
+                                    <div class="text-xs font-bold">🟢 Fiber WAN</div>
+                                    <div class="text-[10px]" id="ctrl-fiber-sub">เสียบสายอยู่</div>
+                                </button>
+                                <button type="button" onclick="toggleCable('lan1')" id="ctrl-lan1" class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-center transition">
+                                    <div class="text-xs font-bold">🔌 LAN 1 (PC)</div>
+                                    <div class="text-[10px]" id="ctrl-lan1-sub">เชื่อมต่ออยู่</div>
+                                </button>
+                                <button type="button" onclick="toggleCable('lan2')" id="ctrl-lan2" class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-center transition">
+                                    <div class="text-xs font-bold">🔌 LAN 2 (Router)</div>
+                                    <div class="text-[10px]" id="ctrl-lan2-sub">เชื่อมต่ออยู่</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. ปุ่มควบคุมไร้สาย Wi-Fi และ WPS -->
+                        <div class="grid grid-cols-2 gap-2.5 mb-4">
+                            <button type="button" onclick="toggleModemWifi()" id="ctrl-wifi" class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 transition text-xs font-bold">
+                                📶 Wi-Fi 2.4G/5G: ON
+                            </button>
+                            <button type="button" onclick="triggerWPS()" id="ctrl-wps" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-blue-500/50 hover:text-blue-300 transition text-xs font-bold">
+                                🔗 กดปุ่ม WPS (10 วิ)
+                            </button>
+                        </div>
+
+                        <!-- 4. ปุ่มจำลองปัญหาเครือข่าย (Fault Simulation) -->
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">จำลองสถานการณ์ปัญหา (Fault Simulation):</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="simulateFault('normal')" id="fault-normal" class="py-2 px-2 rounded-xl text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+                                    ✅ ปกติ (Normal)
+                                </button>
+                                <button type="button" onclick="simulateFault('los')" id="fault-los" class="py-2 px-2 rounded-xl text-[11px] font-semibold bg-slate-900 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+                                    🚨 สายไฟเบอร์ขาด (LOS)
+                                </button>
+                                <button type="button" onclick="simulateFault('no_net')" id="fault-nonet" class="py-2 px-2 rounded-xl text-[11px] font-semibold bg-slate-900 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition">
+                                    ⚠️ เน็ตล่มฝั่ง ISP
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำสั้นๆ ใต้แผงควบคุม -->
+                    <div class="text-[11px] text-slate-400 bg-slate-950/70 px-3.5 py-2.5 rounded-xl border border-slate-800/80 flex items-center justify-between">
+                        <span>ไฟ LED ด้านหน้า 8 ดวง: POWER, PON, LOS, INET, LAN1-2, 2.4G, 5G</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- หน้าจอแสดงสถานะและคำอธิบายเชิงเทคนิคแบบเรียลไทม์ (Live Telemetry & Technical Explanation) -->
+            <div class="mt-6 glass-card border border-cyan-500/25 rounded-3xl p-6 sm:p-8 shadow-xl">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- ค่า Telemetry 5 ช่อง -->
+                    <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                            <div class="text-[11px] text-slate-400">Download</div>
+                            <div class="text-lg sm:text-xl font-bold text-cyan-400 font-mono mt-0.5" id="tel-dl">1000</div>
+                            <div class="text-[10px] text-slate-500">Mbps</div>
+                        </div>
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                            <div class="text-[11px] text-slate-400">Upload</div>
+                            <div class="text-lg sm:text-xl font-bold text-blue-400 font-mono mt-0.5" id="tel-ul">500</div>
+                            <div class="text-[10px] text-slate-500">Mbps</div>
+                        </div>
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                            <div class="text-[11px] text-slate-400">Optical Power</div>
+                            <div class="text-lg sm:text-xl font-bold text-emerald-400 font-mono mt-0.5" id="tel-optical">-18.5</div>
+                            <div class="text-[10px] text-slate-500">dBm</div>
+                        </div>
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                            <div class="text-[11px] text-slate-400">Ping</div>
+                            <div class="text-lg sm:text-xl font-bold text-emerald-400 font-mono mt-0.5" id="tel-ping">4</div>
+                            <div class="text-[10px] text-slate-500">ms</div>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                            <div class="text-[11px] text-slate-400">WAN IP</div>
+                            <div class="text-xs sm:text-sm font-bold text-cyan-300 font-mono mt-1.5 truncate" id="tel-wan-ip">203.154.88.14</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">IPv4 Public</div>
+                        </div>
+                    </div>
+
+                    <!-- คำอธิบายการแปลงสัญญาณและวิธีแก้ปัญหาตามไฟ LED -->
+                    <div class="lg:col-span-5 space-y-3">
+                        <div id="tel-diagnostic-box" class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 transition-all">
+                            <div class="text-xs font-bold text-emerald-300 mb-1" id="tel-diag-title">
+                                ✅ สถานะปกติ: Modulation & Demodulation สมบูรณ์
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed" id="tel-diag-desc">
+                                โมเด็มแปลงสัญญาณแสง (Optical Light) จากสาย Fiber Optic ให้เป็นสัญญาณดิจิทัล (Demodulation) ส่งไปยังพอร์ต LAN 1-2 และ Wi-Fi 2.4G/5G พร้อมแปลงข้อมูลดิจิทัลขากลับเป็นแสง (Modulation) ส่งไปยังผู้ให้บริการ
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. ตัวสำรวจอุปกรณ์เครือข่ายหลัก 7 ชนิด (Interactive Network Device Explorer) -->
+    <section id="explorer" class="py-20 lg:py-28 bg-slate-900/40 border-t border-cyan-500/15">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
+                <span class="text-cyan-400 font-semibold text-xs sm:text-sm tracking-widest uppercase">Interactive Network Device Explorer</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">อุปกรณ์เครือข่ายคอมพิวเตอร์หลัก 7 ชนิด</h2>
+                <p class="text-slate-400 text-sm sm:text-base">
+                    คลิกเลือกอุปกรณ์แต่ละชนิดด้านล่าง เพื่อศึกษาหน้าที่การทำงาน ชั้นการทำงานใน OSI Model ตัวอย่างการใช้งานจริง และข้อควรรู้
+                </p>
+            </div>
+
+            <!-- แท็บ/การ์ดเลือกอุปกรณ์ทั้ง 7 ชนิด -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-8" id="device-tabs">
+                <!-- สร้างโดย JavaScript -->
+            </div>
+
+            <!-- การ์ดแสดงรายละเอียดอุปกรณ์ที่เลือก -->
+            <div id="device-detail-card" class="glass-card border border-cyan-500/30 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-2xl transition-all duration-300">
+                <!-- อัปเดตโดย JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. ตารางเปรียบเทียบอุปกรณ์เครือข่าย (Comparison Table) -->
+    <section id="comparison" class="py-20 lg:py-28 bg-cyber-950 border-t border-cyan-500/15">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-14 space-y-3">
+                <span class="text-cyan-400 font-semibold text-xs sm:text-sm tracking-widest uppercase">Technical Comparison</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">ตารางเปรียบเทียบ: Modem vs Hub vs Switch vs Router</h2>
+                <p class="text-slate-400 text-sm sm:text-base">
+                    สรุปความแตกต่างที่ชัดเจนทั้งด้านหน้าที่หลัก ชั้น OSI Layer การอ้างอิงที่อยู่ รูปแบบการส่งข้อมูล และความเร็ว/ความปลอดภัย
+                </p>
+            </div>
+
+            <div class="overflow-x-auto rounded-3xl border border-slate-800 bg-slate-900/80 shadow-2xl">
+                <table class="w-full text-left border-collapse min-w-[860px]">
+                    <thead>
+                        <tr class="bg-slate-950/95 border-b border-slate-800">
+                            <th class="p-5 text-sm font-semibold text-slate-300 w-[18%]">หัวข้อเปรียบเทียบ</th>
+                            <th class="p-5 text-base font-bold text-emerald-400 w-[20.5%]">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                    <span>Modem (โมเด็ม)</span>
+                                </div>
+                            </th>
+                            <th class="p-5 text-base font-bold text-amber-400 w-[20.5%]">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                    <span>Hub (ฮับ)</span>
+                                </div>
+                            </th>
+                            <th class="p-5 text-base font-bold text-cyan-400 w-[20.5%]">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                                    <span>Switch (สวิตช์)</span>
+                                </div>
+                            </th>
+                            <th class="p-5 text-base font-bold text-blue-400 w-[20.5%]">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                                    <span>Router (เราเตอร์)</span>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 text-sm">
+                        <tr class="hover:bg-slate-800/30 transition">
+                            <td class="p-5 font-semibold text-white">หน้าที่หลัก</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">แปลงสัญญาณดิจิทัล &harr; สัญญาณแสง/อนาล็อก เพื่อเชื่อมต่อกับผู้ให้บริการ (ISP)</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">ทวนสัญญาณไฟฟ้าและกระจายข้อมูลไปยังทุกพอร์ตในวง LAN เดียวกัน</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">เชื่อมต่ออุปกรณ์ในวง LAN และส่งข้อมูลเฉพาะเจาะจงไปยังเครื่องปลายทาง</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">เชื่อมต่อต่างเครือข่าย (LAN &harr; WAN) และคำนวณหาเส้นทางส่งข้อมูลที่ดีที่สุด</td>
+                        </tr>
+                        <tr class="hover:bg-slate-800/30 transition">
+                            <td class="p-5 font-semibold text-white">ชั้น OSI Layer</td>
+                            <td class="p-5">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 font-mono text-xs border border-emerald-500/20">Layer 1 - 2</span>
+                            </td>
+                            <td class="p-5">
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 font-mono text-xs border border-amber-500/20">Layer 1 (Physical)</span>
+                            </td>
+                            <td class="p-5">
+                                <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 font-mono text-xs border border-cyan-500/20">Layer 2 (Data Link)</span>
+                            </td>
+                            <td class="p-5">
+                                <span class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-300 font-mono text-xs border border-blue-500/20">Layer 3 (Network)</span>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-800/30 transition">
+                            <td class="p-5 font-semibold text-white">การอ้างอิงที่อยู่</td>
+                            <td class="p-5 text-slate-200 font-medium text-xs">รูปแบบคลื่นสัญญาณ <span class="block text-slate-400 font-normal mt-0.5">(Optical / Analog / Digital)</span></td>
+                            <td class="p-5 text-slate-400 text-xs">ไม่มีการจดจำที่อยู่ใดๆ</td>
+                            <td class="p-5 text-slate-200 font-medium text-xs">MAC Address <span class="block text-slate-400 font-normal mt-0.5">(MAC Address Table)</span></td>
+                            <td class="p-5 text-slate-200 font-medium text-xs">IP Address <span class="block text-slate-400 font-normal mt-0.5">(Routing Table)</span></td>
+                        </tr>
+                        <tr class="hover:bg-slate-800/30 transition">
+                            <td class="p-5 font-semibold text-white">รูปแบบการส่งข้อมูล</td>
+                            <td class="p-5 text-slate-300 text-xs">
+                                <strong class="text-emerald-300">Modulation / Demodulation</strong> (มอดูเลตและดีมอดูเลตสัญญาณ)
+                            </td>
+                            <td class="p-5 text-slate-300 text-xs">
+                                <strong class="text-amber-300">Broadcast</strong> (ส่งออกทุกพอร์ตพร้อมกัน เกิดการชนกันของข้อมูล)
+                            </td>
+                            <td class="p-5 text-slate-300 text-xs">
+                                <strong class="text-cyan-300">Unicast</strong> (ส่งตรงเฉพาะพอร์ตปลายทาง แบบ Full-Duplex)
+                            </td>
+                            <td class="p-5 text-slate-300 text-xs">
+                                <strong class="text-blue-300">Packet Routing</strong> (เลือกเส้นทางข้ามเครือข่ายและทำ NAT)
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-slate-800/30 transition">
+                            <td class="p-5 font-semibold text-white">ความเร็ว / ความปลอดภัย</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">ความเร็วขึ้นอยู่กับแพ็กเกจ ISP (เช่น 1Gbps) มีการเข้ารหัสสัญญาณกับผู้ให้บริการ</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">ความเร็วต่ำ (แชร์แบนด์วิดท์ร่วมกัน) และปลอดภัยต่ำเพราะทุกเครื่องเห็นข้อมูลหมด</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">ความเร็วสูงระดับ Gigabit/10G แยกช่องทางแต่ละพอร์ต ปลอดภัยสูงกว่า Hub</td>
+                            <td class="p-5 text-slate-300 text-xs leading-relaxed">ความเร็วสูง รองรับ NAT, ACL และ Firewall ป้องกันการบุกรุกจากภายนอก</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. แบบทดสอบความเข้าใจ 5 ข้อ (Interactive Quiz) -->
+    <section id="quiz" class="py-20 lg:py-28 bg-slate-900/40 border-t border-cyan-500/15">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
+                <span class="text-cyan-400 font-semibold text-xs sm:text-sm tracking-widest uppercase">Knowledge Check</span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white">แบบทดสอบความเข้าใจ 5 ข้อ</h2>
+                <p class="text-slate-400 text-sm sm:text-base">
+                    ทดสอบความรู้เรื่องอุปกรณ์เครือข่ายคอมพิวเตอร์และสถานะไฟโมเดม พร้อมตรวจคะแนนและอ่านเฉลยละเอียดทันที
+                </p>
+            </div>
+
+            <div class="glass-card border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl">
+                <form id="quiz-form" class="space-y-8">
+                    <div id="quiz-container" class="space-y-8">
+                        <!-- คำถาม 5 ข้อจะถูกสร้างผ่าน JavaScript -->
+                    </div>
+
+                    <!-- กล่องแจ้งเตือนเมื่อยังตอบไม่ครบ (แทน alert()) -->
+                    <div id="quiz-alert-box" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm flex items-center space-x-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <span>กรุณาเลือกคำตอบให้ครบทั้ง 5 ข้อก่อนกดปุ่มตรวจคำตอบครับ</span>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <span class="text-xs text-slate-400">ตอบครบแล้วกดตรวจคำตอบเพื่อดูคะแนนและคำอธิบาย</span>
+                        <div class="flex items-center space-x-3 w-full sm:w-auto">
+                            <button type="button" onclick="resetQuiz()" class="w-1/2 sm:w-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm transition">
+                                เริ่มใหม่
+                            </button>
+                            <button type="submit" class="w-1/2 sm:w-auto px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 transition">
+                                ตรวจคำตอบ
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- กล่องแสดงผลคะแนนรวม -->
+                <div id="quiz-result-box" class="hidden mt-8 p-6 sm:p-8 rounded-2xl bg-slate-950 border border-cyan-500/35 text-center space-y-4">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-cyan-500/15 text-cyan-400 mx-auto">
+                        <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-white" id="quiz-score-heading">คุณได้ 5 / 5 คะแนน!</h3>
+                    <p class="text-slate-400 text-sm max-w-lg mx-auto" id="quiz-score-message">
+                        ยอดเยี่ยมมาก! คุณเข้าใจบทบาทและหน้าที่ของอุปกรณ์เครือข่ายคอมพิวเตอร์เป็นอย่างดี
+                    </p>
+                    <div class="pt-2">
+                        <button type="button" onclick="resetQuiz()" class="px-6 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 font-semibold text-sm border border-cyan-500/30 transition">
+                            ทำแบบทดสอบอีกครั้ง
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. Footer -->
+    <footer class="bg-cyber-950 border-t border-cyan-500/15 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-bold">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg text-white">NetGear<span class="text-cyan-400 font-normal">3D</span></span>
+                        <p class="text-xs text-slate-500">สื่อการเรียนรู้เรื่องอุปกรณ์เครือข่ายคอมพิวเตอร์ & โมเดมจำลอง 3D</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-5 text-sm text-slate-400">
+                    <a href="#hero" class="hover:text-cyan-300 transition">หน้าแรก</a>
+                    <a href="#modem-3d" class="hover:text-cyan-300 transition">โมเดมจำลอง 3D</a>
+                    <a href="#explorer" class="hover:text-cyan-300 transition">อุปกรณ์ 7 ชนิด</a>
+                    <a href="#comparison" class="hover:text-cyan-300 transition">ตารางเปรียบเทียบ</a>
+                    <a href="#quiz" class="hover:text-cyan-300 transition">แบบทดสอบ</a>
+                </div>
+
+                <div class="text-xs text-slate-500 text-center md:text-right">
+                    &copy; 2026 NetGear3D Interactive Learning Lab.<br class="sm:hidden"> พัฒนาด้วย Three.js & Tailwind CSS
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript ควบคุมการทำงานทั้งหมด (Three.js 3D Modem + UI + Quiz) -->
+    <script>
+        // =========================================================================
+        // 1. ระบบเมนูมือถือ (Mobile Hamburger Menu)
+        // =========================================================================
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const iconHamburger = document.getElementById('icon-hamburger');
+        const iconClose = document.getElementById('icon-close');
+        const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            const isHidden = mobileMenu.classList.contains('hidden');
+            if (isHidden) {
+                mobileMenu.classList.remove('hidden');
+                iconHamburger.classList.add('hidden');
+                iconClose.classList.remove('hidden');
+            } else {
+                mobileMenu.classList.add('hidden');
+                iconHamburger.classList.remove('hidden');
+                iconClose.classList.add('hidden');
+            }
+        });
+
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+                iconHamburger.classList.remove('hidden');
+                iconClose.classList.add('hidden');
+            });
+        });
+
+        // =========================================================================
+        // 2. โมเดมจำลอง 3 มิติด้วย Three.js (Interactive 3D Fiber ONT Router)
+        // =========================================================================
+        const modemState = {
+            power: true,
+            isRebooting: false,
+            rebootStage: 0,
+            fiberConnected: true,
+            ispOutage: false,
+            lan1Connected: true,
+            lan2Connected: true,
+            wifiEnabled: true,
+            wpsActive: false
+        };
+
+        let wpsTimer = null;
+        let rebootTimers = [];
+
+        // ตัวแปรสำหรับ Three.js Scene
+        let scene, camera, renderer, controls, modemGroup;
+        let ledMeshes = {};
+        let cableGroups = {};
+        let is3DReady = false;
+
+        // ฟังก์ชันสร้างป้ายข้อความ CanvasTexture สำหรับแปะบนตัวเครื่อง 3D
+        function createTextTexture(text, width, height, fontSize, textColor = '#94a3b8', bgColor = 'rgba(0,0,0,0)') {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (bgColor !== 'rgba(0,0,0,0)') {
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, width, height);
+            }
+            ctx.font = `bold ${fontSize}px "JetBrains Mono", "Prompt", sans-serif`;
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, width / 2, height / 2);
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            return texture;
+        }
+
+        // ฟังก์ชันสร้างสายโค้ง 3D (TubeGeometry)
+        function createCurvedCable(pointsArray, radius, colorHex) {
+            const curve = new THREE.CatmullRomCurve3(pointsArray);
+            const geometry = new THREE.TubeGeometry(curve, 24, radius, 10, false);
+            const material = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: 0.45,
+                metalness: 0.1
+            });
+            return new THREE.Mesh(geometry, material);
+        }
+
+        function init3DModem() {
+            const canvas = document.getElementById('modem-3d-canvas');
+            const wrapper = document.getElementById('canvas-wrapper');
+            const fallback = document.getElementById('webgl-fallback');
+
+            try {
+                if (typeof THREE === 'undefined') {
+                    throw new Error('Three.js failed to load');
+                }
+
+                // 1. สร้าง Scene
+                scene = new THREE.Scene();
+
+                // 2. สร้าง Camera
+                const width = wrapper.clientWidth || 600;
+                const height = wrapper.clientHeight || 450;
+                camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+                camera.position.set(4.2, 3.2, 5.4);
+
+                // 3. สร้าง Renderer
+                renderer = new THREE.WebGLRenderer({
+                    canvas: canvas,
+                    antialias: true,
+                    alpha: true
+                });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.25;
+
+                // 4. OrbitControls สำหรับหมุน 360° และซูม
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.06;
+                controls.minDistance = 3.0;
+                controls.maxDistance = 12.0;
+                controls.target.set(0, 0.4, 0);
+
+                // 5. แสงสว่าง (Lighting) ให้เห็นทั้งด้านหน้าและด้านหลังชัดเจน
+                const ambientLight = new THREE.AmbientLight(0xdbeafe, 1.15);
+                scene.add(ambientLight);
+
+                const frontLight = new THREE.DirectionalLight(0xffffff, 1.35);
+                frontLight.position.set(5, 8, 7);
+                frontLight.castShadow = true;
+                scene.add(frontLight);
+
+                const backLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+                backLight.position.set(-5, 6, -7);
+                scene.add(backLight);
+
+                const cyanRimLight = new THREE.PointLight(0x06b6d4, 1.2, 15);
+                cyanRimLight.position.set(0, 2.5, 3.5);
+                scene.add(cyanRimLight);
+
+                // พื้นแท่นวาง Cyber Grid ใต้โมเดม
+                const gridHelper = new THREE.GridHelper(12, 24, 0x06b6d4, 0x1e293b);
+                gridHelper.position.y = -0.35;
+                gridHelper.material.opacity = 0.35;
+                gridHelper.material.transparent = true;
+                scene.add(gridHelper);
+
+                // =========================================================
+                // 6. ประกอบโมเดล 3D ของ Fiber Wi-Fi 6 Modem / ONT Router
+                // =========================================================
+                modemGroup = new THREE.Group();
+                scene.add(modemGroup);
+
+                // วัสดุตัวถัง (Chassis Materials)
+                const bodyMat = new THREE.MeshStandardMaterial({
+                    color: 0x182032,
+                    roughness: 0.38,
+                    metalness: 0.35
+                });
+                const darkTrimMat = new THREE.MeshStandardMaterial({
+                    color: 0x0b101d,
+                    roughness: 0.55,
+                    metalness: 0.2
+                });
+                const cyanAccentMat = new THREE.MeshStandardMaterial({
+                    color: 0x06b6d4,
+                    emissive: 0x0891b2,
+                    emissiveIntensity: 0.6,
+                    roughness: 0.2
+                });
+
+                // ตัวบอดี้หลัก (ขนาด กว้าง 4.6 x สูง 0.68 x ลึก 2.8)
+                const mainBodyGeo = new THREE.BoxGeometry(4.6, 0.65, 2.7);
+                const mainBody = new THREE.Mesh(mainBodyGeo, bodyMat);
+                mainBody.position.y = 0.25;
+                mainBody.castShadow = true;
+                mainBody.receiveShadow = true;
+                modemGroup.add(mainBody);
+
+                // ฝาครอบด้านบนดีไซน์ล้ำสมัย + แถบไฟตกแต่ง Cyan
+                const topCoverGeo = new THREE.BoxGeometry(4.45, 0.08, 2.55);
+                const topCover = new THREE.Mesh(topCoverGeo, darkTrimMat);
+                topCover.position.y = 0.60;
+                modemGroup.add(topCover);
+
+                // แถบไฟเส้นตกแต่งด้านบน
+                const accentStrip = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 0.05), cyanAccentMat);
+                accentStrip.position.set(0, 0.645, 0.95);
+                modemGroup.add(accentStrip);
+
+                // โลโก้รุ่นบนฝาเครื่อง (CanvasTexture)
+                const brandTex = createTextTexture('NetGear3D  |  AX3000 Wi-Fi 6 Fiber ONT', 512, 64, 22, '#38bdf8');
+                const brandPlane = new THREE.Mesh(
+                    new THREE.PlaneGeometry(2.6, 0.32),
+                    new THREE.MeshBasicMaterial({ map: brandTex, transparent: true })
+                );
+                brandPlane.rotation.x = -Math.PI / 2;
+                brandPlane.position.set(0, 0.646, 0.15);
+                modemGroup.add(brandPlane);
+
+                // ช่องระบายความร้อนด้านบน (Cooling Vents)
+                for (let i = -7; i <= 7; i++) {
+                    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.65), bodyMat);
+                    vent.position.set(i * 0.25, 0.642, -0.55);
+                    modemGroup.add(vent);
+                }
+
+                // ขาตั้งยาง 4 มุมใต้เครื่อง
+                const footPositions = [[-1.9, -0.22, 1.0], [1.9, -0.22, 1.0], [-1.9, -0.22, -1.0], [1.9, -0.22, -1.0]];
+                footPositions.forEach(pos => {
+                    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.12, 16), darkTrimMat);
+                    foot.position.set(...pos);
+                    modemGroup.add(foot);
+                });
+
+                // เสาอากาศ Wi-Fi 6 จำนวน 4 ต้นด้านหลัง
+                const antXPositions = [-1.75, -0.65, 0.65, 1.75];
+                antXPositions.forEach((xPos, idx) => {
+                    const antPivot = new THREE.Group();
+                    antPivot.position.set(xPos, 0.45, -1.38);
+
+                    // ข้อต่อบานพับเสา
+                    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 16), darkTrimMat);
+                    antPivot.add(hinge);
+
+                    // ตัวเสาอากาศทรงแบนเรียวยาว
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 0.06), bodyMat);
+                    blade.position.set(0, 1.2, 0);
+                    antPivot.add(blade);
+
+                    // ปลายเสาตกแต่งสีฟ้า Cyan
+                    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.12, 0.065), cyanAccentMat);
+                    tip.position.set(0, 2.32, 0);
+                    antPivot.add(tip);
+
+                    // เอียงเสาซ้าย-ขวาเล็กน้อยให้ดูสมจริง
+                    antPivot.rotation.z = (idx === 0) ? 0.18 : (idx === 3) ? -0.18 : 0;
+                    antPivot.rotation.x = -0.12;
+                    modemGroup.add(antPivot);
+                });
+
+                // =========================================================
+                // 7. แผงด้านหน้า (Front Panel): ไฟ LED 3D เรืองแสง 8 ดวง + ป้ายชื่อ
+                // =========================================================
+                const frontPanelBezel = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.44, 0.06), darkTrimMat);
+                frontPanelBezel.position.set(0, 0.25, 1.34);
+                modemGroup.add(frontPanelBezel);
+
+                const ledDefinitions = [
+                    { key: 'power', label: 'POWER' },
+                    { key: 'pon', label: 'PON' },
+                    { key: 'los', label: 'LOS' },
+                    { key: 'internet', label: 'INET' },
+                    { key: 'lan1', label: 'LAN1' },
+                    { key: 'lan2', label: 'LAN2' },
+                    { key: 'wifi24', label: '2.4G' },
+                    { key: 'wifi5', label: '5G' }
+                ];
+
+                const startX = -1.75;
+                const stepX = 0.50;
+
+                ledDefinitions.forEach((led, idx) => {
+                    const x = startX + idx * stepX;
+
+                    // เม็ดไฟ LED 3D ทรงแคปซูลเรืองแสง
+                    const ledGeo = new THREE.BoxGeometry(0.18, 0.08, 0.05);
+                    const ledMat = new THREE.MeshStandardMaterial({
+                        color: 0x334155,
+                        emissive: 0x000000,
+                        emissiveIntensity: 0,
+                        roughness: 0.2
+                    });
+                    const ledMesh = new THREE.Mesh(ledGeo, ledMat);
+                    ledMesh.position.set(x, 0.31, 1.375);
+                    modemGroup.add(ledMesh);
+                    ledMeshes[led.key] = ledMesh;
+
+                    // ป้ายชื่อใต้ไฟ LED แต่ละดวง (CanvasTexture)
+                    const labelTex = createTextTexture(led.label, 128, 48, 24, '#cbd5e1');
+                    const labelPlane = new THREE.Mesh(
+                        new THREE.PlaneGeometry(0.42, 0.16),
+                        new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+                    );
+                    labelPlane.position.set(x, 0.16, 1.376);
+                    modemGroup.add(labelPlane);
+                });
+
+                // =========================================================
+                // 8. แผงด้านหลัง (Back Panel): พอร์ต Fiber, LAN 1-4, Power, ปุ่ม WPS/Switch
+                // =========================================================
+                const backBezel = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.46, 0.06), darkTrimMat);
+                backBezel.position.set(0, 0.25, -1.34);
+                modemGroup.add(backBezel);
+
+                // ป้ายกำกับพอร์ตด้านหลัง
+                const backLabels = [
+                    { text: 'POWER', x: -1.75, color: '#f87171' },
+                    { text: 'WPS', x: -1.25, color: '#38bdf8' },
+                    { text: 'LAN 1', x: -0.65, color: '#fbbf24' },
+                    { text: 'LAN 2', x: -0.15, color: '#fbbf24' },
+                    { text: 'LAN 3', x: 0.35, color: '#94a3b8' },
+                    { text: 'LAN 4', x: 0.85, color: '#94a3b8' },
+                    { text: 'PON/FIBER', x: 1.65, color: '#34d399' }
+                ];
+
+                backLabels.forEach(item => {
+                    const tex = createTextTexture(item.text, 140, 40, 20, item.color);
+                    const plane = new THREE.Mesh(
+                        new THREE.PlaneGeometry(0.46, 0.14),
+                        new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+                    );
+                    plane.rotation.y = Math.PI;
+                    plane.position.set(item.x, 0.41, -1.376);
+                    modemGroup.add(plane);
+                });
+
+                // ช่องเสียบ Power DC + สวิตช์ไฟ
+                const dcJack = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+                dcJack.rotation.x = Math.PI / 2;
+                dcJack.position.set(-1.75, 0.22, -1.36);
+                modemGroup.add(dcJack);
+
+                // สาย Power Adapter 3D
+                const powerPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.25, 16), darkTrimMat);
+                powerPlug.rotation.x = Math.PI / 2;
+                powerPlug.position.set(-1.75, 0.22, -1.48);
+                modemGroup.add(powerPlug);
+
+                const powerCord = createCurvedCable([
+                    new THREE.Vector3(-1.75, 0.22, -1.58),
+                    new THREE.Vector3(-1.85, 0.05, -2.1),
+                    new THREE.Vector3(-2.1, -0.28, -2.7)
+                ], 0.035, 0x1e293b);
+                modemGroup.add(powerCord);
+
+                // ปุ่ม WPS ด้านหลัง
+                const wpsBtnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+                wpsBtnMesh.rotation.x = Math.PI / 2;
+                wpsBtnMesh.position.set(-1.25, 0.22, -1.37);
+                modemGroup.add(wpsBtnMesh);
+
+                // พอร์ต LAN RJ45 จำนวน 4 ช่อง (LAN 1 - LAN 4)
+                const lanXPositions = [-0.65, -0.15, 0.35, 0.85];
+                const rj45FrameMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+                const rj45HoleMat = new THREE.MeshStandardMaterial({ color: 0x020617 });
+
+                lanXPositions.forEach((lx) => {
+                    const portFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.06), rj45FrameMat);
+                    portFrame.position.set(lx, 0.22, -1.36);
+                    modemGroup.add(portFrame);
+
+                    const portHole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.07), rj45HoleMat);
+                    portHole.position.set(lx, 0.22, -1.365);
+                    modemGroup.add(portHole);
+                });
+
+                // สาย LAN 1 3D (สีฟ้า Cyan) - เสียบ/ถอดได้
+                const lan1Group = new THREE.Group();
+                const lan1Plug = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.28), new THREE.MeshStandardMaterial({ color: 0x06b6d4 }));
+                lan1Plug.position.set(-0.65, 0.22, -1.50);
+                lan1Group.add(lan1Plug);
+                const lan1Wire = createCurvedCable([
+                    new THREE.Vector3(-0.65, 0.22, -1.62),
+                    new THREE.Vector3(-0.75, 0.02, -2.25),
+                    new THREE.Vector3(-1.05, -0.28, -2.95)
+                ], 0.032, 0x06b6d4);
+                lan1Group.add(lan1Wire);
+                modemGroup.add(lan1Group);
+                cableGroups.lan1 = lan1Group;
+
+                // สาย LAN 2 3D (สีเหลือง Amber) - เสียบ/ถอดได้
+                const lan2Group = new THREE.Group();
+                const lan2Plug = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.28), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+                lan2Plug.position.set(-0.15, 0.22, -1.50);
+                lan2Group.add(lan2Plug);
+                const lan2Wire = createCurvedCable([
+                    new THREE.Vector3(-0.15, 0.22, -1.62),
+                    new THREE.Vector3(-0.10, 0.02, -2.30),
+                    new THREE.Vector3(0.05, -0.28, -3.0)
+                ], 0.032, 0xf59e0b);
+                lan2Group.add(lan2Wire);
+                modemGroup.add(lan2Group);
+                cableGroups.lan2 = lan2Group;
+
+                // ช่องเสียบสาย Fiber Optic (SC/APC สีเขียว)
+                const fiberSocket = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.28, 0.24, 0.08),
+                    new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 })
+                );
+                fiberSocket.position.set(1.65, 0.22, -1.36);
+                modemGroup.add(fiberSocket);
+
+                // สาย Fiber Optic 3D (หัวสีเขียว SC/APC + สายสีเหลืองบาง) - เสียบ/ถอดได้
+                const fiberGroup = new THREE.Group();
+                const fiberConnector = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.20, 0.18, 0.34),
+                    new THREE.MeshStandardMaterial({ color: 0x059669 })
+                );
+                fiberConnector.position.set(1.65, 0.22, -1.54);
+                fiberGroup.add(fiberConnector);
+
+                const fiberWire = createCurvedCable([
+                    new THREE.Vector3(1.65, 0.22, -1.70),
+                    new THREE.Vector3(1.75, 0.04, -2.35),
+                    new THREE.Vector3(2.05, -0.28, -3.05)
+                ], 0.02, 0xfacc15);
+                fiberGroup.add(fiberWire);
+                modemGroup.add(fiberGroup);
+                cableGroups.fiber = fiberGroup;
+
+                is3DReady = true;
+
+                // จัดการ Resize หน้าต่างให้ Responsive 100%
+                window.addEventListener('resize', onWindowResize);
+
+                // เริ่มต้น Animation Loop
+                animate3D();
+
+            } catch (err) {
+                console.error('3D Initialization Error:', err);
+                fallback.classList.remove('hidden');
+            }
+        }
+
+        function onWindowResize() {
+            if (!is3DReady || !renderer || !camera) return;
+            const wrapper = document.getElementById('canvas-wrapper');
+            const width = wrapper.clientWidth;
+            const height = wrapper.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // ฟังก์ชันตั้งสีให้หลอด LED 3D แต่ละดวง
+        function applyLed3D(ledKey, hexColor, intensity) {
+            const mesh = ledMeshes[ledKey];
+            if (!mesh) return;
+            if (intensity <= 0) {
+                mesh.material.color.setHex(0x283244);
+                mesh.material.emissive.setHex(0x000000);
+                mesh.material.emissiveIntensity = 0;
+            } else {
+                mesh.material.color.setHex(hexColor);
+                mesh.material.emissive.setHex(hexColor);
+                mesh.material.emissiveIntensity = intensity;
+            }
+        }
+
+        // Animation Loop ที่อัปเดต OrbitControls และจังหวะไฟ LED กระพริบแบบเรียลไทม์
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (!is3DReady) return;
+
+            const time = performance.now() * 0.001; // วินาที
+            const fastBlink = Math.sin(time * 16) > 0 ? 2.2 : 0.15;
+            const slowBlink = Math.sin(time * 6) > 0 ? 2.0 : 0.25;
+            const wpsBlink = Math.sin(time * 22) > 0 ? 2.5 : 0.1;
+
+            // อัปเดตการแสดงสายเคเบิล 3D ด้านหลังเครื่อง
+            if (cableGroups.fiber) cableGroups.fiber.visible = modemState.fiberConnected;
+            if (cableGroups.lan1) cableGroups.lan1.visible = modemState.lan1Connected;
+            if (cableGroups.lan2) cableGroups.lan2.visible = modemState.lan2Connected;
+
+            // อัปเดตสถานะไฟ LED 3D ทั้ง 8 ดวง
+            if (!modemState.power) {
+                // ปิดเครื่อง: ดับทุกดวง
+                Object.keys(ledMeshes).forEach(k => applyLed3D(k, 0x000000, 0));
+            } else if (modemState.isRebooting) {
+                // ลำดับไฟบูตเครื่องทีละขั้น
+                const st = modemState.rebootStage;
+                applyLed3D('power', st >= 1 ? 0x10b981 : 0x000000, st === 1 ? slowBlink : (st > 1 ? 2.0 : 0));
+                applyLed3D('pon', (st >= 2 && modemState.fiberConnected) ? 0x10b981 : 0x000000, st === 2 ? fastBlink : (st > 2 ? 2.0 : 0));
+                applyLed3D('los', (st >= 2 && !modemState.fiberConnected) ? 0xf43f5e : 0x000000, fastBlink);
+                applyLed3D('internet', (st >= 3 && modemState.fiberConnected && !modemState.ispOutage) ? 0x06b6d4 : 0x000000, fastBlink);
+                applyLed3D('lan1', (st >= 3 && modemState.lan1Connected) ? 0x10b981 : 0x000000, slowBlink);
+                applyLed3D('lan2', (st >= 3 && modemState.lan2Connected) ? 0x10b981 : 0x000000, slowBlink);
+                applyLed3D('wifi24', (st >= 4 && modemState.wifiEnabled) ? 0x06b6d4 : 0x000000, 1.8);
+                applyLed3D('wifi5', (st >= 4 && modemState.wifiEnabled) ? 0x3b82f6 : 0x000000, 1.8);
+            } else {
+                // สถานะทำงานปกติหรือจำลองเหตุขัดข้อง
+                applyLed3D('power', 0x10b981, 2.0);
+
+                // PON & LOS
+                if (modemState.fiberConnected) {
+                    applyLed3D('pon', 0x10b981, 2.0);
+                    applyLed3D('los', 0x000000, 0);
+                } else {
+                    applyLed3D('pon', 0x000000, 0);
+                    applyLed3D('los', 0xf43f5e, fastBlink); // ไฟแดง LOS กระพริบเตือน
+                }
+
+                // INTERNET
+                if (!modemState.fiberConnected) {
+                    applyLed3D('internet', 0x000000, 0);
+                } else if (modemState.ispOutage) {
+                    applyLed3D('internet', 0xf59e0b, slowBlink); // สีส้มกระพริบเมื่อเน็ตล่มฝั่ง ISP
+                } else {
+                    applyLed3D('internet', 0x06b6d4, fastBlink); // สีฟ้ากระพริบส่งข้อมูล
+                }
+
+                // LAN 1 & LAN 2
+                applyLed3D('lan1', modemState.lan1Connected ? 0x10b981 : 0x000000, fastBlink);
+                applyLed3D('lan2', modemState.lan2Connected ? 0x10b981 : 0x000000, slowBlink);
+
+                // Wi-Fi 2.4G & 5G (หากกด WPS จะกระพริบถี่)
+                if (!modemState.wifiEnabled) {
+                    applyLed3D('wifi24', 0x000000, 0);
+                    applyLed3D('wifi5', 0x000000, 0);
+                } else if (modemState.wpsActive) {
+                    applyLed3D('wifi24', 0x38bdf8, wpsBlink);
+                    applyLed3D('wifi5', 0x38bdf8, wpsBlink);
+                } else {
+                    applyLed3D('wifi24', 0x06b6d4, slowBlink);
+                    applyLed3D('wifi5', 0x3b82f6, fastBlink);
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // ฟังก์ชันเปลี่ยนมุมมองกล้อง 3D (Camera Presets)
+        function setCameraPreset(preset) {
+            if (!is3DReady) return;
+            controls.autoRotate = false;
+            document.getElementById('cam-btn-rotate').textContent = '🔄 หมุนอัตโนมัติ: OFF';
+
+            // รีเซ็ตไฮไลต์ปุ่มมุมกล้อง
+            document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+                btn.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+                btn.classList.add('bg-slate-800', 'text-slate-200', 'border-slate-700');
+            });
+
+            const activeBtn = document.getElementById(`cam-btn-${preset}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-800', 'text-slate-200', 'border-slate-700');
+                activeBtn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+            }
+
+            const viewLabel = document.getElementById('camera-view-label');
+            if (preset === 'front') {
+                camera.position.set(0, 1.15, 5.2);
+                controls.target.set(0, 0.25, 0);
+                viewLabel.textContent = 'มุมมอง: ด้านหน้า (Front LEDs)';
+            } else if (preset === 'back') {
+                camera.position.set(0, 1.55, -5.6);
+                controls.target.set(0, 0.25, -0.5);
+                viewLabel.textContent = 'มุมมอง: ด้านหลัง (Back Ports & Cables)';
+            } else if (preset === 'iso') {
+                camera.position.set(4.2, 3.2, 5.4);
+                controls.target.set(0, 0.4, 0);
+                viewLabel.textContent = 'มุมมอง: เฉียง 3D (Isometric)';
+            }
+            controls.update();
+        }
+
+        function toggleAutoRotate() {
+            if (!is3DReady) return;
+            controls.autoRotate = !controls.autoRotate;
+            controls.autoRotateSpeed = 2.2;
+            const btn = document.getElementById('cam-btn-rotate');
+            btn.textContent = controls.autoRotate ? '🔄 หมุนอัตโนมัติ: ON' : '🔄 หมุนอัตโนมัติ: OFF';
+            document.getElementById('camera-view-label').textContent = controls.autoRotate
+                ? 'มุมมอง: หมุนรอบตัวเครื่อง 360° อัตโนมัติ'
+                : 'มุมมอง: ควบคุมอิสระ';
+        }
+
+        // =========================================================================
+        // 3. การอัปเดต UI แผงควบคุมและหน้าจอ Live Telemetry
+        // =========================================================================
+        function updateControlAndTelemetryUI() {
+            // 1. ปุ่ม Power
+            const btnPower = document.getElementById('ctrl-power');
+            if (modemState.power) {
+                btnPower.className = 'p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition text-left flex items-center justify-between';
+                btnPower.innerHTML = '<div><div class="text-xs font-bold">⏻ เปิดเครื่อง (ON)</div><div class="text-[10px] opacity-80">คลิกเพื่อปิดสวิตช์</div></div><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>';
+            } else {
+                btnPower.className = 'p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 transition text-left flex items-center justify-between';
+                btnPower.innerHTML = '<div><div class="text-xs font-bold">⏻ ปิดเครื่อง (OFF)</div><div class="text-[10px] opacity-80">คลิกเพื่อเปิดสวิตช์</div></div><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>';
+            }
+
+            // 2. ปุ่มสาย Fiber, LAN 1, LAN 2
+            const btnFiber = document.getElementById('ctrl-fiber');
+            const subFiber = document.getElementById('ctrl-fiber-sub');
+            if (modemState.fiberConnected) {
+                btnFiber.className = 'p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-center transition';
+                subFiber.textContent = 'เสียบสายอยู่';
+            } else {
+                btnFiber.className = 'p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-center transition';
+                subFiber.textContent = 'ถอดสาย / ขาด';
+            }
+
+            const btnLan1 = document.getElementById('ctrl-lan1');
+            const subLan1 = document.getElementById('ctrl-lan1-sub');
+            btnLan1.className = modemState.lan1Connected
+                ? 'p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-center transition'
+                : 'p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-center transition';
+            subLan1.textContent = modemState.lan1Connected ? 'เชื่อมต่ออยู่' : 'ถอดสายออก';
+
+            const btnLan2 = document.getElementById('ctrl-lan2');
+            const subLan2 = document.getElementById('ctrl-lan2-sub');
+            btnLan2.className = modemState.lan2Connected
+                ? 'p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-center transition'
+                : 'p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-center transition';
+            subLan2.textContent = modemState.lan2Connected ? 'เชื่อมต่ออยู่' : 'ถอดสายออก';
+
+            // 3. ปุ่ม Wi-Fi & WPS
+            const btnWifi = document.getElementById('ctrl-wifi');
+            btnWifi.className = modemState.wifiEnabled
+                ? 'p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 transition text-xs font-bold'
+                : 'p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 hover:border-cyan-500/40 transition text-xs font-bold';
+            btnWifi.textContent = modemState.wifiEnabled ? '📶 Wi-Fi 2.4G/5G: ON' : '📵 Wi-Fi 2.4G/5G: OFF';
+
+            const btnWps = document.getElementById('ctrl-wps');
+            btnWps.className = modemState.wpsActive
+                ? 'p-2.5 rounded-xl bg-blue-500/25 border border-blue-400 text-blue-200 transition text-xs font-bold animate-pulse'
+                : 'p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-blue-500/50 hover:text-blue-300 transition text-xs font-bold';
+            btnWps.textContent = modemState.wpsActive ? '🔗 กำลังจับคู่ WPS...' : '🔗 กดปุ่ม WPS (10 วิ)';
+
+            // 4. หน้าจอ Live Telemetry & Diagnostics
+            const statusPill = document.getElementById('3d-status-pill');
+            const dlEl = document.getElementById('tel-dl');
+            const ulEl = document.getElementById('tel-ul');
+            const optEl = document.getElementById('tel-optical');
+            const pingEl = document.getElementById('tel-ping');
+            const wanEl = document.getElementById('tel-wan-ip');
+            const diagBox = document.getElementById('tel-diagnostic-box');
+            const diagTitle = document.getElementById('tel-diag-title');
+            const diagDesc = document.getElementById('tel-diag-desc');
+
+            if (!modemState.power) {
+                statusPill.textContent = '● POWER OFF';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono text-[11px] font-semibold';
+                dlEl.textContent = '0';
+                ulEl.textContent = '0';
+                optEl.textContent = '--';
+                pingEl.textContent = '--';
+                wanEl.textContent = 'Offline';
+
+                diagBox.className = 'bg-slate-900 border border-slate-700 rounded-2xl p-4 transition-all';
+                diagTitle.className = 'text-xs font-bold text-slate-300 mb-1';
+                diagTitle.textContent = '⏻ เครื่องปิดอยู่ (Power Off)';
+                diagDesc.textContent = 'วงจรภายในหยุดทำงาน ไฟ LED ด้านหน้าดับทั้งหมด กดปุ่ม "เปิดเครื่อง (ON)" เพื่อเริ่มจ่ายไฟเข้าโมเดม';
+                return;
+            }
+
+            if (modemState.isRebooting) {
+                statusPill.textContent = '● REBOOTING...';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-mono text-[11px] font-semibold';
+                dlEl.textContent = '...';
+                ulEl.textContent = '...';
+                optEl.textContent = 'Syncing';
+                pingEl.textContent = '...';
+                wanEl.textContent = 'กำลังขอ IP...';
+
+                diagBox.className = 'bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 transition-all';
+                diagTitle.className = 'text-xs font-bold text-amber-300 mb-1';
+                diagTitle.textContent = '🔄 กำลังรีบูตระบบ (Boot Sequence)';
+                diagDesc.textContent = 'สังเกตไฟ LED ด้านหน้าโมเดม 3D: POWER ติดขึ้นก่อน ตามด้วย PON ซิงค์สัญญาณแสง, INET เชื่อมต่อเซิร์ฟเวอร์ และเปิดกระจายสัญญาณ Wi-Fi';
+                return;
+            }
+
+            if (!modemState.fiberConnected) {
+                statusPill.textContent = '● LOS ALARM (NO FIBER)';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-mono text-[11px] font-semibold';
+                dlEl.textContent = '0';
+                ulEl.textContent = '0';
+                optEl.textContent = '-40.0';
+                pingEl.textContent = 'Timeout';
+                wanEl.textContent = 'No WAN IP';
+
+                diagBox.className = 'bg-rose-500/10 border border-rose-500/35 rounded-2xl p-4 transition-all';
+                diagTitle.className = 'text-xs font-bold text-rose-300 mb-1';
+                diagTitle.textContent = '🚨 แจ้งเตือน LOS (Loss of Signal): ไฟสีแดง LOS กระพริบ!';
+                diagDesc.textContent = 'ไม่พบสัญญาณแสงจากสาย Fiber Optic ด้านหลังเครื่อง ทำให้โมเด็มไม่สามารถทำการ Demodulation ได้ วิธีแก้ไข: ตรวจสอบสายไฟเบอร์สีเหลือง/หัวเขียว SC/APC ด้านหลังไม่ให้หลุดหรือหักงอ แล้วกดปุ่ม "Fiber WAN" เพื่อเสียบสายกลับเข้าที่';
+                return;
+            }
+
+            if (modemState.ispOutage) {
+                statusPill.textContent = '● ISP OUTAGE';
+                statusPill.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[11px] font-semibold';
+                dlEl.textContent = '0';
+                ulEl.textContent = '0';
+                optEl.textContent = '-18.8';
+                pingEl.textContent = '999+';
+                wanEl.textContent = 'Auth Failed';
+
+                diagBox.className = 'bg-amber-500/10 border border-amber-500/35 rounded-2xl p-4 transition-all';
+                diagTitle.className = 'text-xs font-bold text-amber-300 mb-1';
+                diagTitle.textContent = '⚠️ สัญญาณแสงปกติ (PON เขียว) แต่เชื่อมต่ออินเทอร์เน็ตไม่ได้ (ไฟ INET ส้ม)';
+                diagDesc.textContent = 'สาย Fiber Optic เชื่อมต่อสมบูรณ์ แต่ไม่สามารถรับค่า IP จากเซิร์ฟเวอร์ของผู้ให้บริการ (ISP) ได้ อาจเกิดจากชุมสายขัดข้องหรือค้างค่าเซสชัน ลองกด "รีบูตเครื่อง" หรือกด "ปกติ (Normal)"';
+                return;
+            }
+
+            // สถานะปกติสมบูรณ์
+            statusPill.textContent = '● ONLINE';
+            statusPill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold';
+            dlEl.textContent = '1000';
+            ulEl.textContent = '500';
+            optEl.textContent = '-18.5';
+            pingEl.textContent = '4';
+            wanEl.textContent = '203.154.88.14';
+
+            diagBox.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 transition-all';
+            diagTitle.className = 'text-xs font-bold text-emerald-300 mb-1';
+            diagTitle.textContent = '✅ สถานะปกติ: Modulation & Demodulation สมบูรณ์';
+            diagDesc.textContent = 'โมเด็มแปลงสัญญาณแสง (Optical Light) จากสาย Fiber Optic ให้เป็นสัญญาณดิจิทัล (Demodulation) ส่งไปยังพอร์ต LAN 1-2 และ Wi-Fi 2.4G/5G พร้อมแปลงข้อมูลดิจิทัลขากลับเป็นแสง (Modulation) ส่งไปยังผู้ให้บริการ';
+        }
+
+        function toggleModemPower() {
+            if (modemState.isRebooting) return;
+            modemState.power = !modemState.power;
+            if (!modemState.power) modemState.wpsActive = false;
+            updateControlAndTelemetryUI();
+        }
+
+        function toggleCable(cableKey) {
+            if (modemState.isRebooting) return;
+            if (cableKey === 'fiber') {
+                modemState.fiberConnected = !modemState.fiberConnected;
+                if (modemState.fiberConnected) modemState.ispOutage = false;
+            } else if (cableKey === 'lan1') {
+                modemState.lan1Connected = !modemState.lan1Connected;
+            } else if (cableKey === 'lan2') {
+                modemState.lan2Connected = !modemState.lan2Connected;
+            }
+            updateControlAndTelemetryUI();
+        }
+
+        function toggleModemWifi() {
+            if (!modemState.power || modemState.isRebooting) return;
+            modemState.wifiEnabled = !modemState.wifiEnabled;
+            if (!modemState.wifiEnabled) modemState.wpsActive = false;
+            updateControlAndTelemetryUI();
+        }
+
+        function triggerWPS() {
+            if (!modemState.power || !modemState.wifiEnabled || modemState.isRebooting) return;
+            modemState.wpsActive = true;
+            updateControlAndTelemetryUI();
+            if (wpsTimer) clearTimeout(wpsTimer);
+            wpsTimer = setTimeout(() => {
+                modemState.wpsActive = false;
+                updateControlAndTelemetryUI();
+            }, 10000); // กระพริบจับคู่ 10 วินาทีตามโจทย์
+        }
+
+        function rebootModem() {
+            if (!modemState.power || modemState.isRebooting) return;
+            modemState.isRebooting = true;
+            modemState.rebootStage = 1;
+            updateControlAndTelemetryUI();
+
+            rebootTimers.forEach(t => clearTimeout(t));
+            rebootTimers = [];
+
+            rebootTimers.push(setTimeout(() => { modemState.rebootStage = 2; }, 900));
+            rebootTimers.push(setTimeout(() => { modemState.rebootStage = 3; }, 1800));
+            rebootTimers.push(setTimeout(() => { modemState.rebootStage = 4; }, 2600));
+            rebootTimers.push(setTimeout(() => {
+                modemState.isRebooting = false;
+                modemState.rebootStage = 0;
+                updateControlAndTelemetryUI();
+            }, 3400));
+        }
+
+        function simulateFault(type) {
+            if (modemState.isRebooting) return;
+            modemState.power = true;
+            if (type === 'normal') {
+                modemState.fiberConnected = true;
+                modemState.ispOutage = false;
+                modemState.wifiEnabled = true;
+            } else if (type === 'los') {
+                modemState.fiberConnected = false;
+                modemState.ispOutage = false;
+            } else if (type === 'no_net') {
+                modemState.fiberConnected = true;
+                modemState.ispOutage = true;
+            }
+            updateControlAndTelemetryUI();
+        }
+
+        // =========================================================================
+        // 4. ตัวสำรวจอุปกรณ์เครือข่ายหลัก 7 ชนิด (Interactive Device Explorer)
+        // =========================================================================
+        const networkDevices = [
+            {
+                id: 'modem',
+                name: 'Modem',
+                thaiName: 'โมเด็ม / ONT',
+                layer: 'Layer 1 - 2 (Physical / Data Link)',
+                addressType: 'สัญญาณสื่อสาร (Optical / Analog / Digital)',
+                shortDesc: 'แปลงสัญญาณดิจิทัลและสัญญาณแสง/อนาล็อก เพื่อสื่อสารกับผู้ให้บริการ (ISP)',
+                mainDuty: 'ย่อมาจาก Modulator-Demodulator ทำหน้าที่แปลงสัญญาณดิจิทัล (0 และ 1) จากอุปกรณ์เครือข่ายให้เป็นสัญญาณแสงหรือสัญญาณอนาล็อกเพื่อส่งผ่านสายใยแก้วนำแสง (Fiber Optic) หรือสายเคเบิลไปยังผู้ให้บริการอินเทอร์เน็ต และแปลงสัญญาณขากลับให้คอมพิวเตอร์เข้าใจ',
+                examples: [
+                    'Fiber ONT / ONU (Optical Network Terminal) กล่องรับ-ส่งสัญญาณไฟเบอร์ออปติกตามบ้านยุคปัจจุบัน',
+                    'Cable Modem / ADSL Modem ในยุคก่อนหน้า'
+                ],
+                proTip: 'หากไฟ LOS บนโมเดมติดกระพริบสีแดง แสดงว่าสายไฟเบอร์ออปติกขาดหรือหัวต่อหลวม ทำให้โมเดมไม่ได้รับสัญญาณแสงจากชุมสาย',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="13" width="18" height="7" rx="2"></rect>
+                    <path d="M7 13V5"></path>
+                    <path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path>
+                    <circle cx="17" cy="16.5" r="1"></circle>
+                </svg>`
+            },
+            {
+                id: 'router',
+                name: 'Router',
+                thaiName: 'เราเตอร์',
+                layer: 'Layer 3 (Network Layer)',
+                addressType: 'IP Address (Logical Address)',
+                shortDesc: 'จัดหาเส้นทาง (Routing) และเชื่อมต่อเครือข่ายที่แตกต่างกันเข้าด้วยกัน',
+                mainDuty: 'ทำหน้าที่เป็นประตูเชื่อมต่อ (Gateway) ระหว่างเครือข่ายภายใน (LAN) และเครือข่ายภายนอก (WAN / Internet) โดยตรวจสอบ IP Address ปลายทางในตารางเส้นทาง (Routing Table) เพื่อเลือกเส้นทางส่งแพ็กเก็ตข้อมูลที่ดีและรวดเร็วที่สุด',
+                examples: [
+                    'Wi-Fi Router ตามบ้านและสำนักงานที่ทำหน้าที่แจก IP (DHCP) และแปลงที่อยู่ (NAT)',
+                    'Core Router ประสิทธิภาพสูงของผู้ให้บริการอินเทอร์เน็ต (ISP)'
+                ],
+                proTip: 'Router ช่วยกั้นไม่ให้ทราฟฟิก Broadcast ในวง LAN หลุดออกไปรบกวนเครือข่ายภายนอก ทำให้จัดการเครือข่ายขนาดใหญ่ได้อย่างมีระเบียบ',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="14" width="20" height="6" rx="2"></rect>
+                    <path d="M6 14V8"></path><path d="M18 14V8"></path>
+                    <path d="M4 6a3 3 0 0 1 4 0"></path><path d="M16 6a3 3 0 0 1 4 0"></path>
+                    <circle cx="6" cy="17" r="1"></circle><circle cx="10" cy="17" r="1"></circle>
+                </svg>`
+            },
+            {
+                id: 'switch',
+                name: 'Switch',
+                thaiName: 'สวิตช์',
+                layer: 'Layer 2 (Data Link Layer)',
+                addressType: 'MAC Address (Physical Address)',
+                shortDesc: 'เชื่อมต่ออุปกรณ์ในวง LAN เดียวกันและส่งข้อมูลเฉพาะเจาะจง (Unicast)',
+                mainDuty: 'ทำหน้าที่เป็นศูนย์กลางเชื่อมต่อคอมพิวเตอร์ เซิร์ฟเวอร์ และอุปกรณ์ต่างๆ ภายในวง LAN เดียวกัน โดยจดจำหมายเลข MAC Address ของแต่ละพอร์ตไว้ใน MAC Address Table ทำให้ส่งข้อมูลตรงไปยังผู้รับเป้าหมายเท่านั้น ไม่รบกวนพอร์ตอื่น',
+                examples: [
+                    'Gigabit Ethernet Switch 24 พอร์ต หรือ 48 พอร์ต ในห้องเซิร์ฟเวอร์',
+                    'PoE Switch ที่จ่ายกระแสไฟฟ้าผ่านสาย LAN ไปเลี้ยงกล้องวงจรปิด IP Camera และ Access Point'
+                ],
+                proTip: 'Switch ทำงานแบบ Full-Duplex (รับ-ส่งข้อมูลพร้อมกันได้) และแยก Collision Domain ทุกพอร์ต ทำให้ความเร็วเต็มประสิทธิภาพ',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="10" rx="2"></rect>
+                    <path d="M6 11h.01M10 11h.01M14 11h.01M18 11h.01"></path>
+                    <path d="M6 14h.01M10 14h.01M14 14h.01M18 14h.01"></path>
+                </svg>`
+            },
+            {
+                id: 'hub',
+                name: 'Hub',
+                thaiName: 'ฮับ',
+                layer: 'Layer 1 (Physical Layer)',
+                addressType: 'ไม่มีการอ้างอิงที่อยู่ (No Addressing)',
+                shortDesc: 'ทวนสัญญาณไฟฟ้าและกระจายข้อมูลออกทุกพอร์ตพร้อมกัน (Broadcast)',
+                mainDuty: 'ทำหน้าที่เป็นจุดรวมสายสัญญาณในเครือข่ายยุคแรก เมื่อได้รับสัญญาณไฟฟ้าจากพอร์ตหนึ่ง Hub จะทำสำเนาและกระจายสัญญาณนั้นออกไปทุกพอร์ตที่เหลือทันที โดยไม่ตรวจสอบว่าเครื่องใดคือผู้รับตัวจริง',
+                examples: [
+                    'เครือข่าย Ethernet ยุคเริ่มต้น (10BASE-T)',
+                    'ปัจจุบันถูกแทนที่ด้วย Switch ทั้งหมดแล้วเนื่องจากประสิทธิภาพและความปลอดภัยต่ำ'
+                ],
+                proTip: 'Hub ทำงานแบบ Half-Duplex และใช้แบนด์วิดท์ร่วมกันทุกพอร์ต ทำให้เกิดการชนกันของข้อมูล (Packet Collision) ได้ง่ายมาก',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M18.4 5.6l-4.2 4.2M9.8 14.2l-4.2 4.2"></path>
+                </svg>`
+            },
+            {
+                id: 'ap',
+                name: 'Access Point',
+                thaiName: 'จุดเชื่อมต่อไร้สาย',
+                layer: 'Layer 2 (Data Link Layer)',
+                addressType: 'MAC Address / SSID (Wi-Fi)',
+                shortDesc: 'กระจายสัญญาณ Wi-Fi เพื่อให้อุปกรณ์ไร้สายเชื่อมต่อเข้าสู่ระบบเครือข่าย',
+                mainDuty: 'ทำหน้าที่แปลงสัญญาณข้อมูลจากสาย LAN (Ethernet) ให้เป็นคลื่นวิทยุไร้สาย (Wi-Fi 2.4GHz / 5GHz / 6GHz) เพื่อให้อุปกรณ์พกพาอย่างสมาร์ทโฟน แท็บเล็ต และโน้ตบุ๊ก เชื่อมต่อเข้าสู่เครือข่ายได้โดยไม่ต้องใช้สาย',
+                examples: [
+                    'Ceiling Mount Access Point บนเพดานอาคารสำนักงาน โรงแรม และมหาวิทยาลัย',
+                    'ระบบ Mesh Wi-Fi ที่ช่วยขยายสัญญาณให้ครอบคลุมทุกชั้นของบ้าน'
+                ],
+                proTip: 'คลื่น 2.4GHz ทะลุกำแพงได้ไกลแต่ความเร็วต่ำกว่า ส่วนคลื่น 5GHz/6GHz ให้ความเร็วสูงมากและสัญญาณรบกวนน้อยกว่าในระยะใกล้',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                    <circle cx="12" cy="20" r="1.5"></circle>
+                </svg>`
+            },
+            {
+                id: 'firewall',
+                name: 'Firewall',
+                thaiName: 'ไฟร์วอลล์',
+                layer: 'Layer 3 - 7 (Network ถึง Application)',
+                addressType: 'IP Address, Port Number, Protocol',
+                shortDesc: 'กำแพงรักษาความปลอดภัย ตรวจสอบและกรองแพ็กเก็ตข้อมูลเข้า-ออกเครือข่าย',
+                mainDuty: 'ทำหน้าที่เป็นด่านตรวจความปลอดภัย ตรวจสอบข้อมูลทุกแพ็กเก็ตที่วิ่งเข้าและออกจากเครือข่ายตามกฎเกณฑ์ (Security Policy) เพื่ออนุญาตเฉพาะทราฟฟิกที่ปลอดภัย และสกัดกั้นการโจมตีทางไซเบอร์ มัลแวร์ หรือการบุกรุก',
+                examples: [
+                    'Hardware Next-Generation Firewall (NGFW) เช่น FortiGate, Palo Alto ที่ติดตั้งหน้าทางเข้าเครือข่ายองค์กร',
+                    'Software Firewall เช่น Windows Defender Firewall บนเครื่องคอมพิวเตอร์ส่วนบุคคล'
+                ],
+                proTip: 'Firewall เปรียบเสมือนเจ้าหน้าที่รักษาความปลอดภัยหน้าประตูอาคาร ที่ตรวจบัตรผ่าน (IP/Port) ของทุกคนก่อนอนุญาตให้เข้า-ออก',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>`
+            },
+            {
+                id: 'nic',
+                name: 'NIC (การ์ดเครือข่าย)',
+                thaiName: 'Network Interface Card',
+                layer: 'Layer 1 & 2 (Physical & Data Link)',
+                addressType: 'MAC Address (48-bit เฉพาะตัว)',
+                shortDesc: 'แผงวงจรเชื่อมต่อเครือข่ายที่ติดตั้งอยู่ในตัวเครื่องคอมพิวเตอร์',
+                mainDuty: 'เป็นฮาร์ดแวร์ตัวกลางที่ทำให้เครื่องคอมพิวเตอร์สามารถเชื่อมต่อเข้ากับเครือข่ายได้ทั้งแบบใช้สาย (พอร์ต RJ-45) และแบบไร้สาย (Wi-Fi Adapter) โดยการ์ดทุกใบมีหมายเลข MAC Address ประจำตัวที่ไม่ซ้ำกันเลยในโลก',
+                examples: [
+                    'พอร์ต Ethernet LAN (1Gbps / 2.5Gbps / 10Gbps) บนเมนบอร์ดคอมพิวเตอร์',
+                    'ชิปไร้สาย Wi-Fi 6E / Wi-Fi 7 ในโน้ตบุ๊กและสมาร์ทโฟน'
+                ],
+                proTip: 'หากไม่มี NIC หรือไดรเวอร์ของ NIC ทำงานผิดพลาด เครื่องคอมพิวเตอร์จะไม่สามารถสื่อสารกับเครือข่ายได้เลย',
+                svgIcon: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="5" width="16" height="12" rx="2"></rect>
+                    <path d="M8 17v3M12 17v3M16 17v3"></path>
+                    <rect x="8" y="9" width="8" height="4" rx="1"></rect>
+                </svg>`
+            }
+        ];
+
+        function renderDeviceTabs() {
+            const tabsContainer = document.getElementById('device-tabs');
+            tabsContainer.innerHTML = networkDevices.map((dev, index) => `
+                <button type="button" onclick="selectDevice('${dev.id}')" id="tab-${dev.id}"
+                    class="device-tab flex flex-col items-center justify-center p-3.5 rounded-2xl border transition-all duration-200 text-center
+                    ${index === 0 
+                        ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/15' 
+                        : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:border-cyan-500/40 hover:text-slate-200'}">
+                    <div class="mb-2">${dev.svgIcon}</div>
+                    <span class="font-bold text-xs sm:text-sm">${dev.name}</span>
+                    <span class="text-[11px] opacity-80 truncate w-full">${dev.thaiName}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectDevice(deviceId) {
+            const device = networkDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            document.querySelectorAll('.device-tab').forEach(btn => {
+                btn.classList.remove('bg-cyan-500/15', 'border-cyan-400', 'text-cyan-300', 'shadow-lg', 'shadow-cyan-500/15');
+                btn.classList.add('bg-slate-900/90', 'border-slate-800', 'text-slate-400');
+            });
+
+            const activeBtn = document.getElementById(`tab-${deviceId}`);
+            activeBtn.classList.remove('bg-slate-900/90', 'border-slate-800', 'text-slate-400');
+            activeBtn.classList.add('bg-cyan-500/15', 'border-cyan-400', 'text-cyan-300', 'shadow-lg', 'shadow-cyan-500/15');
+
+            const detailCard = document.getElementById('device-detail-card');
+            const examplesList = device.examples.map(ex => `
+                <li class="flex items-start space-x-2.5 text-sm text-slate-300">
+                    <span class="text-cyan-400 mt-1">▹</span>
+                    <span>${ex}</span>
+                </li>
+            `).join('');
+
+            detailCard.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-2xl p-6 space-y-5">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/30 text-cyan-300 flex items-center justify-center shrink-0">
+                                ${device.svgIcon}
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-bold text-white">${device.name}</h3>
+                                <p class="text-cyan-400 text-sm font-medium">${device.thaiName}</p>
+                            </div>
+                        </div>
+
+                        <p class="text-slate-300 text-sm leading-relaxed border-t border-slate-800/80 pt-4">
+                            ${device.shortDesc}
+                        </p>
+
+                        <div class="space-y-3 pt-2">
+                            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">ชั้นการทำงาน (OSI Model)</div>
+                                <div class="text-sm font-bold text-cyan-300 mt-0.5">${device.layer}</div>
+                            </div>
+                            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">การอ้างอิงที่อยู่ / สัญญาณ</div>
+                                <div class="text-sm font-bold text-blue-300 mt-0.5">${device.addressType}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-8 space-y-6">
+                        <div>
+                            <h4 class="text-lg font-bold text-white mb-2 flex items-center space-x-2">
+                                <span class="w-2 h-6 rounded-full bg-cyan-400"></span>
+                                <span>หน้าที่หลักและการทำงาน</span>
+                            </h4>
+                            <p class="text-slate-300 text-sm sm:text-base leading-relaxed bg-slate-950/60 p-5 rounded-2xl border border-slate-800/80">
+                                ${device.mainDuty}
+                            </p>
+                        </div>
+
+                        <div>
+                            <h4 class="text-lg font-bold text-white mb-3 flex items-center space-x-2">
+                                <span class="w-2 h-6 rounded-full bg-blue-500"></span>
+                                <span>ตัวอย่างการใช้งานจริง</span>
+                            </h4>
+                            <ul class="space-y-2.5 bg-slate-950/60 p-5 rounded-2xl border border-slate-800/80">
+                                ${examplesList}
+                            </ul>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-cyan-950/60 to-blue-950/50 border border-cyan-500/30 rounded-2xl p-5 flex items-start space-x-3.5">
+                            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+                                💡
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-cyan-300 text-sm mb-1">ข้อควรรู้เพิ่มเติม (Tech Tip)</h5>
+                                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">${device.proTip}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 5. แบบทดสอบความเข้าใจ 5 ข้อ (Interactive Quiz)
+        // =========================================================================
+        const networkQuizData = [
+            {
+                id: 1,
+                question: "1. หากไฟสถานะ LOS (Loss of Signal) บนหน้าปัดโมเดม Fiber ONT ติดกระพริบสีแดง แสดงว่าเกิดปัญหาใดขึ้น?",
+                options: [
+                    "มีผู้ใช้งานเชื่อมต่อ Wi-Fi เกินจำนวนที่กำหนด",
+                    "สาย Fiber Optic ขาด หักงอ หรือหัวเชื่อมต่อหลวม ทำให้ไม่ได้รับสัญญาณแสงจาก ISP",
+                    "ปุ่ม WPS กำลังทำงานเพื่อจับคู่อุปกรณ์ไร้สาย",
+                    "ความเร็วอินเทอร์เน็ตเพิ่มขึ้นเป็น 2 เท่า"
+                ],
+                correct: 1,
+                explanation: "ไฟ LOS (Loss of Signal) สีแดงกระพริบ หมายถึงโมเดมไม่ได้รับสัญญาณแสงจากสายใยแก้วนำแสง (Fiber Optic) สาเหตุหลักเกิดจากสายขาด หักงอ หรือหัวต่อ SC/APC หลวม"
+            },
+            {
+                id: 2,
+                question: "2. อุปกรณ์เครือข่ายใดทำงานในระดับ Layer 3 (Network Layer) และใช้ IP Address ในการคำนวณเส้นทางส่งข้อมูลข้ามเครือข่าย?",
+                options: [
+                    "Hub (ฮับ)",
+                    "Switch (สวิตช์)",
+                    "Router (เราเตอร์)",
+                    "Access Point (แอคเซสพอยต์)"
+                ],
+                correct: 2,
+                explanation: "Router ทำงานใน Layer 3 (Network Layer) โดยอ้างอิง IP Address เพื่อคำนวณเส้นทางและเชื่อมต่อระหว่างเครือข่ายที่ต่างกัน (เช่น LAN กับ WAN)"
+            },
+            {
+                id: 3,
+                question: "3. ข้อใดคือความแตกต่างที่สำคัญที่สุดระหว่าง Switch และ Hub?",
+                options: [
+                    "Switch ส่งข้อมูลเฉพาะเครื่องปลายทางด้วย MAC Address ส่วน Hub กระจายข้อมูลไปทุกพอร์ต (Broadcast)",
+                    "Switch ใช้ได้เฉพาะระบบไร้สาย ส่วน Hub ใช้ได้เฉพาะสายไฟเบอร์ออปติก",
+                    "Hub ทำงานใน Layer 3 ส่วน Switch ทำงานใน Layer 1",
+                    "Hub มีความปลอดภัยและความเร็วสูงกว่า Switch"
+                ],
+                correct: 0,
+                explanation: "Switch จดจำ MAC Address ของแต่ละพอร์ตจึงส่งข้อมูลแบบเจาะจง (Unicast) ได้ ต่างจาก Hub (Layer 1) ที่กระจายสัญญาณออกไปทุกพอร์ตทำให้เกิดการชนกันของข้อมูล"
+            },
+            {
+                id: 4,
+                question: "4. คำว่า Modem ย่อมาจากคำว่าอะไร และมีหน้าที่หลักอย่างไร?",
+                options: [
+                    "Modular Memory — เพิ่มความจุหน่วยความจำให้เราเตอร์",
+                    "Modulator-Demodulator — แปลงสัญญาณดิจิทัลและสัญญาณแสง/อนาล็อกเพื่อสื่อสารกับผู้ให้บริการ",
+                    "Modern Ethernet Module — แจกจ่ายสาย LAN ให้คอมพิวเตอร์",
+                    "Monitoring Device — ตรวจจับไวรัสในเครือข่าย"
+                ],
+                correct: 1,
+                explanation: "Modem ย่อมาจาก Modulator-Demodulator ทำหน้าที่แปลงสัญญาณดิจิทัลจากคอมพิวเตอร์ให้เป็นสัญญาณแสงหรืออนาล็อกส่งไปยัง ISP (Modulation) และแปลงขากลับ (Demodulation)"
+            },
+            {
+                id: 5,
+                question: "5. หากองค์กรต้องการป้องกันการบุกรุกจากภายนอกและกรองแพ็กเก็ตข้อมูลเข้า-ออกตามกฎความปลอดภัย ควรติดตั้งอุปกรณ์ใดเป็นด่านหน้า?",
+                options: [
+                    "Hub",
+                    "Access Point",
+                    "Firewall",
+                    "NIC (การ์ดแลน)"
+                ],
+                correct: 2,
+                explanation: "Firewall ทำหน้าที่ตรวจสอบและคัดกรองทราฟฟิกข้อมูลเข้า-ออกเครือข่ายตามนโยบายความปลอดภัย เพื่อป้องกันภัยคุกคามและการเข้าถึงโดยไม่ได้รับอนุญาต"
+            }
+        ];
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = networkQuizData.map(q => {
+                const optionsMarkup = q.options.map((opt, idx) => `
+                    <label id="q${q.id}-opt-${idx}" class="flex items-start p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition select-none">
+                        <input type="radio" name="net-q-${q.id}" value="${idx}" class="mt-1 w-4 h-4 text-cyan-500 bg-slate-900 border-slate-700 focus:ring-cyan-500 focus:ring-offset-slate-950">
+                        <span class="ml-3 text-sm sm:text-base text-slate-200 leading-snug">${opt}</span>
+                    </label>
+                `).join('');
+
+                return `
+                    <div class="space-y-3">
+                        <h4 class="font-semibold text-base sm:text-lg text-white leading-relaxed">${q.question}</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${optionsMarkup}
+                        </div>
+                        <div id="q${q.id}-explanation" class="hidden p-4 rounded-2xl text-xs sm:text-sm leading-relaxed mt-2"></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('quiz-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('quiz-alert-box');
+            const resultBox = document.getElementById('quiz-result-box');
+
+            let answeredCount = 0;
+            networkQuizData.forEach(q => {
+                if (document.querySelector(`input[name="net-q-${q.id}"]:checked`)) {
+                    answeredCount++;
+                }
+            });
+
+            if (answeredCount < networkQuizData.length) {
+                alertBox.classList.remove('hidden');
+                return;
+            }
+            alertBox.classList.add('hidden');
+
+            let score = 0;
+            networkQuizData.forEach(q => {
+                const selected = document.querySelector(`input[name="net-q-${q.id}"]:checked`);
+                const chosenIdx = parseInt(selected.value);
+                const expDiv = document.getElementById(`q${q.id}-explanation`);
+
+                q.options.forEach((_, idx) => {
+                    const lbl = document.getElementById(`q${q.id}-opt-${idx}`);
+                    lbl.classList.remove('border-emerald-500', 'bg-emerald-500/10', 'border-rose-500', 'bg-rose-500/10');
+                });
+
+                const correctLbl = document.getElementById(`q${q.id}-opt-${q.correct}`);
+                correctLbl.classList.add('border-emerald-500', 'bg-emerald-500/10');
+
+                expDiv.classList.remove('hidden', 'bg-emerald-500/10', 'text-emerald-300', 'border-emerald-500/30', 'bg-rose-500/10', 'text-rose-300', 'border-rose-500/30');
+
+                if (chosenIdx === q.correct) {
+                    score++;
+                    expDiv.classList.add('bg-emerald-500/10', 'text-emerald-300', 'border', 'border-emerald-500/30');
+                    expDiv.innerHTML = `<strong>✓ ถูกต้อง!</strong> — ${q.explanation}`;
+                } else {
+                    const wrongLbl = document.getElementById(`q${q.id}-opt-${chosenIdx}`);
+                    wrongLbl.classList.add('border-rose-500', 'bg-rose-500/10');
+                    expDiv.classList.add('bg-rose-500/10', 'text-rose-300', 'border', 'border-rose-500/30');
+                    expDiv.innerHTML = `<strong>✕ ยังไม่ถูกต้อง</strong> — ${q.explanation}`;
+                }
+            });
+
+            const heading = document.getElementById('quiz-score-heading');
+            const message = document.getElementById('quiz-score-message');
+            heading.textContent = `คุณได้ ${score} / ${networkQuizData.length} คะแนน!`;
+
+            if (score === 5) {
+                message.textContent = "สมบูรณ์แบบ! คุณเข้าใจทั้งอุปกรณ์เครือข่ายและการอ่านสถานะไฟโมเดมครบทุกข้อ";
+            } else if (score >= 3) {
+                message.textContent = "ทำได้ดีมาก! คุณมีพื้นฐานเครือข่ายที่แข็งแรง ลองทบทวนคำอธิบายในข้อที่พลาดอีกเล็กน้อย";
+            } else {
+                message.textContent = "ไม่เป็นไรนะ! ลองเลื่อนขึ้นไปทดลองเล่นโมเดม 3D และอ่านรายละเอียดอุปกรณ์ 7 ชนิด แล้วลองทำใหม่อีกครั้ง";
+            }
+
+            resultBox.classList.remove('hidden');
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        function resetQuiz() {
+            document.getElementById('quiz-form').reset();
+            document.getElementById('quiz-alert-box').classList.add('hidden');
+            document.getElementById('quiz-result-box').classList.add('hidden');
+            renderQuiz();
+        }
+
+        // =========================================================================
+        // 6. เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        // =========================================================================
+        window.onload = function() {
+            init3DModem();
+            updateControlAndTelemetryUI();
+            renderDeviceTabs();
+            selectDevice('modem');
+            renderQuiz();
+        };
+    </script>
+</body>
+</html>
